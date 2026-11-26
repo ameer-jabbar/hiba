@@ -23,7 +23,7 @@ def paypal_import(request):
                 f"Imported {result.imported} donation(s); skipped {result.duplicates} duplicate(s) "
                 f"and {result.ignored} unrelated or incomplete transaction(s).",
             )
-    return render(request, "import.html", {"form": form})
+    return render(request, "paypay_import.html", {"form": form})
 
 
 @staff_member_required(login_url="admin:login")
