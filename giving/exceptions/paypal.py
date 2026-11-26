@@ -1,0 +1,2 @@
+class PayPalImportError(Exception):
+    pass

@@ -7,8 +7,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
+from giving.exceptions.paypal import PayPalImportError
 from giving.models import DonationTransaction, Donor
-from giving.services import PayPalImportError, import_paypal_csv
+from giving.services.paypal import import_paypal_csv
 
 HEADERS = [
     "Date",

@@ -2,9 +2,10 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
+from giving.exceptions.paypal import PayPalImportError
 from giving.forms import DonationReportFilterForm, PayPalCSVUploadForm
 from giving.models import DonationTransaction
-from giving.services import PayPalImportError, import_paypal_csv
+from giving.services.paypal import import_paypal_csv
 
 
 @staff_member_required(login_url="admin:login")
