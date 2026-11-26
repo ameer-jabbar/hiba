@@ -23,7 +23,7 @@ def paypal_import(request):
                 f"Imported {result.imported} donation(s); skipped {result.duplicates} duplicate(s) "
                 f"and {result.ignored} unrelated or incomplete transaction(s).",
             )
-    return render(request, "giving/import.html", {"form": form})
+    return render(request, "import.html", {"form": form})
 
 
 @staff_member_required(login_url="admin:login")
@@ -55,5 +55,5 @@ def donation_report(request):
         if filters["is_recurring"]:
             transactions = transactions.filter(is_recurring=True)
     return render(
-        request, "giving/report.html", {"form": form, "transactions": transactions}
+        request, "report.html", {"form": form, "transactions": transactions}
     )
