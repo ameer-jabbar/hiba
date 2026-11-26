@@ -18,7 +18,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from giving.views import donation_report, paypal_import
+from giving.views.paypal import paypal_import
+from giving.views.reports import donation_report
 
 urlpatterns = [
     path("admin/", admin.site.urls),
