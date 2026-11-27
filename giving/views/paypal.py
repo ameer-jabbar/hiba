@@ -3,7 +3,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
 from giving.exceptions.paypal import PayPalImportError
-from giving.forms import PayPalCSVUploadForm
+from giving.forms.paypal import PayPalCSVUploadForm
 from giving.services.paypal import import_paypal_csv
 
 

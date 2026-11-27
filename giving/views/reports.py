@@ -1,7 +1,7 @@
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
-from giving.forms import DonationReportFilterForm
+from giving.forms.donations import DonationReportFilterForm
 from giving.models import DonationTransaction
 
 

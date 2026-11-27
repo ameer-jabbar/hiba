@@ -11,11 +11,22 @@ class Donor(models.Model):
     has_active_recurrent_donation = models.BooleanField(default=False)
     notes = models.TextField(blank=True)
 
+    company_name = models.CharField(max_length=200, blank=True)
+    street_address = models.CharField(max_length=200, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    state = models.CharField(max_length=50, blank=True)
+    country = models.CharField(max_length=50, blank=True)
+    zip_code = models.CharField(max_length=15, blank=True)
+    frequency = models.CharField(max_length=200, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    pledge_date = models.DateField(blank=True, null=True)
+    note = models.TextField(blank=True)
+
     class Meta:
         ordering = ["name", "email"]
 
     def __str__(self):
-        return f"{self.name} <{self.email}>"
+        return f"{self.id} {self.name} <{self.email}>"
 
 
 class DonationTransaction(models.Model):

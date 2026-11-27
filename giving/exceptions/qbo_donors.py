@@ -1,0 +1,2 @@
+class QboDonorImportError(Exception):
+    pass

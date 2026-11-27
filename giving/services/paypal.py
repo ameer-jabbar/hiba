@@ -183,7 +183,7 @@ def import_paypal_csv(content):
     to_date = None
     imported = duplicates = ignored = 0
     seen_transaction_ids = set()
-    for row_number, row in enumerate(reader, start=2):
+    for row_number, row in enumerate(reader, start=1):
         if not _is_donation(row, columns):
             ignored += 1
             continue

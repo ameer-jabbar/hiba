@@ -15,7 +15,7 @@ def column_map(headers, field_alias: dict, required_fields: tuple):
     missing = [field for field in required_fields if field not in columns]
     if missing:
         raise PayPalImportError(
-            "CSV is missing required PayPal columns: " + ", ".join(missing) + "."
+            "CSV is missing required columns: " + ", ".join(missing) + "."
         )
     return columns
 
