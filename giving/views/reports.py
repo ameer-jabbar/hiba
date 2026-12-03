@@ -1,5 +1,6 @@
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
+from django.urls import reverse
 
 from giving.forms.donations import DonationReportFilterForm
 from giving.models import DonationTransaction
@@ -35,4 +36,42 @@ def donation_report(request):
             transactions = transactions.filter(is_recurring=True)
         if filters["is_one_time"]:
             transactions = transactions.filter(is_recurring=False)
-    return render(request, "report.html", {"form": form, "transactions": transactions})
+
+    sortable_columns = (
+        ("Date", "transaction_date"),
+        ("Donor", "donor__name"),
+        ("Email", "donor__email"),
+        ("Amount", "amount"),
+        ("Type", "donation_type"),
+        ("Frequency", "is_recurring"),
+    )
+    sort_fields = {field for _, field in sortable_columns}
+    sort = request.GET.get("sort", "-transaction_date")
+    if sort.lstrip("-") not in sort_fields:
+        sort = "-transaction_date"
+    transactions = transactions.order_by(sort)
+
+    sort_links = []
+    for label, field in sortable_columns:
+        if sort.lstrip("-") == field:
+            direction = "" if sort.startswith("-") else "-"
+        else:
+            direction = ""
+        query = request.GET.copy()
+        query["sort"] = f"{direction}{field}"
+        sort_links.append(
+            {
+                "label": label,
+                "url": f"{reverse('donation-report')}?{query.urlencode()}",
+                "aria_sort": (
+                    "descending" if sort == f"-{field}" else "ascending"
+                )
+                if sort.lstrip("-") == field
+                else "none",
+            }
+        )
+    return render(
+        request,
+        "report.html",
+        {"form": form, "transactions": transactions, "sort_links": sort_links},
+    )

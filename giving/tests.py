@@ -230,7 +230,7 @@ class DonationReportViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Amina Noor")
         self.assertNotContains(response, "Bilal Khan")
-        self.assertContains(response, "REPORT-1")
+        self.assertContains(response, "USD 25.00")
 
     def test_invalid_filter_ranges_are_reported(self):
         response = self.client.get(
@@ -248,6 +248,26 @@ class DonationReportViewTests(TestCase):
         self.assertContains(
             response, "Maximum amount must be at least the minimum amount."
         )
+
+    def test_report_can_sort_and_keep_filters_in_sort_links(self):
+        response = self.client.get(
+            self.url,
+            {"donor_name": "", "sort": "donor__name"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertLess(
+            response.content.index(b"Amina Noor"),
+            response.content.index(b"Bilal Khan"),
+        )
+        self.assertContains(response, "sort=-donor__name")
+        self.assertContains(response, "aria-sort=\"ascending\"")
+
+    def test_invalid_sort_field_falls_back_to_date(self):
+        response = self.client.get(self.url, {"sort": "donor__email;drop"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "sort=transaction_date")
 
     def test_report_requires_staff_access(self):
         self.client.logout()
