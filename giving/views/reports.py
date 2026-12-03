@@ -85,7 +85,7 @@ def donation_report(request):
         )
     return render(
         request,
-        "report.html",
+        "donations-report.html",
         {
             "form": form,
             "transactions": transactions,
