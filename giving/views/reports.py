@@ -33,4 +33,6 @@ def donation_report(request):
             )
         if filters["is_recurring"]:
             transactions = transactions.filter(is_recurring=True)
+        if filters["is_one_time"]:
+            transactions = transactions.filter(is_recurring=False)
     return render(request, "report.html", {"form": form, "transactions": transactions})

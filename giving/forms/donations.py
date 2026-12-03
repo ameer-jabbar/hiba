@@ -15,6 +15,7 @@ class DonationReportFilterForm(forms.Form):
         required=False, label="Donation type", max_length=100
     )
     is_recurring = forms.BooleanField(required=False, label="Recurring")
+    is_one_time = forms.BooleanField(required=False, label="One-time")
 
     def clean(self):
         cleaned_data = super().clean()
@@ -24,8 +25,12 @@ class DonationReportFilterForm(forms.Form):
             self.add_error("end_date", "End date must be on or after the start date.")
         minimum = cleaned_data.get("minimum_amount")
         maximum = cleaned_data.get("maximum_amount")
+        is_recurring = cleaned_data.get("is_recurring")
+        is_one_time = cleaned_data.get("is_one_time")
         if minimum is not None and maximum is not None and minimum > maximum:
             self.add_error(
                 "maximum_amount", "Maximum amount must be at least the minimum amount."
             )
+        if is_recurring and is_one_time:
+            self.add_error("is_one_time", "Donation cannot be both recurring and one-time.")
         return cleaned_data

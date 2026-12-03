@@ -43,10 +43,15 @@
             <div class="filters">
                 {% for field in form %}
                     <div>
-                        {{ field.label_tag }}{{ field }}{{ field.errors }}
+                        {{ field.label_tag }}{{ field }}
                     </div>
                 {% endfor %}
                 <div class="actions"><button type="submit">Apply filters</button><a class="link" href="{% url 'donation-report' %}">Clear</a></div>
+                {% for field in form %}
+                    {% if field.errors %}
+                        <div class="errorlist">{{ field.errors }}</div>
+                    {% endif %}
+                {% endfor %}
             </div>
         </form>
     </section>
