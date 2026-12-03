@@ -1,4 +1,5 @@
 from django.contrib.admin.views.decorators import staff_member_required
+from django.db.models.aggregates import Sum, Min, Max
 from django.shortcuts import render
 from django.urls import reverse
 
@@ -24,6 +25,8 @@ def donation_report(request):
             transactions = transactions.filter(
                 donor__name__icontains=filters["donor_name"]
             )
+        if filters["email"]:
+            transactions = transactions.filter(donor__email__icontains=filters["email"])
         if filters["minimum_amount"] is not None:
             transactions = transactions.filter(amount__gte=filters["minimum_amount"])
         if filters["maximum_amount"] is not None:
@@ -51,6 +54,16 @@ def donation_report(request):
         sort = "-transaction_date"
     transactions = transactions.order_by(sort)
 
+    amounts = transactions.aggregate(
+        total_amount=Sum("amount"),
+        min_amount=Min("amount"),
+        max_amount=Max("amount"),
+    )
+
+    total = amounts["total_amount"] or 0
+    min_amount = amounts["min_amount"] or 0
+    max_amount = amounts["max_amount"] or 0
+
     sort_links = []
     for label, field in sortable_columns:
         if sort.lstrip("-") == field:
@@ -64,14 +77,21 @@ def donation_report(request):
                 "label": label,
                 "url": f"{reverse('donation-report')}?{query.urlencode()}",
                 "aria_sort": (
-                    "descending" if sort == f"-{field}" else "ascending"
-                )
-                if sort.lstrip("-") == field
-                else "none",
+                    ("descending" if sort == f"-{field}" else "ascending")
+                    if sort.lstrip("-") == field
+                    else "none"
+                ),
             }
         )
     return render(
         request,
         "report.html",
-        {"form": form, "transactions": transactions, "sort_links": sort_links},
+        {
+            "form": form,
+            "transactions": transactions,
+            "total": total,
+            "min_amount": min_amount,
+            "max_amount": max_amount,
+            "sort_links": sort_links,
+        },
     )

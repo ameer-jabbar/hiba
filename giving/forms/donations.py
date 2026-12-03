@@ -9,6 +9,7 @@ class DonationReportFilterForm(forms.Form):
         required=False, widget=forms.DateInput(attrs={"type": "date"})
     )
     donor_name = forms.CharField(required=False, label="Donor name", max_length=200)
+    email = forms.EmailField(required=False, label="Donor email", max_length=200)
     minimum_amount = forms.DecimalField(required=False, min_value=0, decimal_places=2)
     maximum_amount = forms.DecimalField(required=False, min_value=0, decimal_places=2)
     donation_type = forms.CharField(
@@ -32,5 +33,7 @@ class DonationReportFilterForm(forms.Form):
                 "maximum_amount", "Maximum amount must be at least the minimum amount."
             )
         if is_recurring and is_one_time:
-            self.add_error("is_one_time", "Donation cannot be both recurring and one-time.")
+            self.add_error(
+                "is_one_time", "Donation cannot be both recurring and one-time."
+            )
         return cleaned_data

@@ -58,7 +58,7 @@
         </form>
     </section>
     <section class="card" aria-label="Donation transactions">
-        <p class="count">{{ transactions|length }} donation{{ transactions|length|pluralize }} found</p>
+        <p class="count">{{ transactions|length }} donation{{ transactions|length|pluralize }} found. Total: {{ total|floatformat:2 }}. Min: {{ min_amount|floatformat:2 }}. Max: {{ max_amount|floatformat:2 }}</p>
         <div class="table-wrap">
             <table>
                 <thead><tr>
