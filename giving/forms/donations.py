@@ -1,4 +1,26 @@
+import calendar
+
 from django import forms
+
+
+class MonthlyDonorReportForm(forms.Form):
+    month = forms.TypedChoiceField(
+        choices=[(month, calendar.month_name[month]) for month in range(1, 13)],
+        coerce=int,
+    )
+    year = forms.IntegerField(min_value=1, max_value=9999)
+    is_recurring = forms.BooleanField(required=False, label="Recurring")
+    is_one_time = forms.BooleanField(required=False, label="One-time")
+
+    def clean(self):
+        cleaned_data = super().clean()
+        is_recurring = cleaned_data.get("is_recurring")
+        is_one_time = cleaned_data.get("is_one_time")
+        if is_recurring and is_one_time:
+            self.add_error(
+                "is_one_time", "Donation cannot be both recurring and one-time."
+            )
+        return cleaned_data
 
 
 class DonationReportFilterForm(forms.Form):

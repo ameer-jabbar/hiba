@@ -1,10 +1,51 @@
 from django.contrib.admin.views.decorators import staff_member_required
-from django.db.models.aggregates import Sum, Min, Max
+from django.db.models.aggregates import Max, Min, Sum
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 
-from giving.forms.donations import DonationReportFilterForm
+from giving.forms.donations import (DonationReportFilterForm,
+                                    MonthlyDonorReportForm)
 from giving.models import DonationTransaction
+
+
+@staff_member_required(login_url="admin:login")
+def monthly_donor_report(request):
+    today = timezone.localdate()
+    form = MonthlyDonorReportForm(
+        request.GET if request.GET else {"month": today.month, "year": today.year}
+    )
+    donors = []
+    if form.is_valid():
+        transactions = (
+            DonationTransaction.objects.select_related("donor")
+            .filter(
+                transaction_date__year=form.cleaned_data["year"],
+                transaction_date__month=form.cleaned_data["month"],
+            )
+            .order_by(
+                "donor__name", "donor__email", "donor_id", "transaction_date", "id"
+            )
+        )
+
+        if form.cleaned_data["is_recurring"]:
+            transactions = transactions.filter(is_recurring=True)
+        if form.cleaned_data["is_one_time"]:
+            transactions = transactions.filter(is_recurring=False)
+
+        for transaction in transactions:
+            if not donors or donors[-1]["donor"].pk != transaction.donor_id:
+                donors.append(
+                    {"donor": transaction.donor, "transactions": [], "totals": {}}
+                )
+            group = donors[-1]
+            group["transactions"].append(transaction)
+            group["totals"].setdefault(transaction.currency, 0)
+            group["totals"][transaction.currency] += transaction.amount
+
+    return render(
+        request, "monthly-donor-report.html", {"form": form, "donors": donors}
+    )
 
 
 @staff_member_required(login_url="admin:login")

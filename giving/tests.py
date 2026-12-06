@@ -261,7 +261,7 @@ class DonationReportViewTests(TestCase):
             response.content.index(b"Bilal Khan"),
         )
         self.assertContains(response, "sort=-donor__name")
-        self.assertContains(response, "aria-sort=\"ascending\"")
+        self.assertContains(response, 'aria-sort="ascending"')
 
     def test_invalid_sort_field_falls_back_to_date(self):
         response = self.client.get(self.url, {"sort": "donor__email;drop"})
@@ -274,3 +274,62 @@ class DonationReportViewTests(TestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 302)
+
+
+class MonthlyDonorReportTests(TestCase):
+    def setUp(self):
+        self.url = reverse("monthly-donor-report")
+        self.staff = get_user_model().objects.create_user(
+            username="monthly-staff", password="password", is_staff=True
+        )
+        self.client.force_login(self.staff)
+        self.donor = Donor.objects.create(name="Amina Noor", email="amina@example.com")
+        self.other = Donor.objects.create(name="Bilal Khan", email="bilal@example.com")
+
+    def transaction(self, donor, identifier, date, amount, currency="USD"):
+        return DonationTransaction.objects.create(
+            donor=donor,
+            paypal_transaction_id=identifier,
+            transaction_date=date,
+            amount=amount,
+            currency=currency,
+            transaction_type="Donation",
+        )
+
+    def test_monthly_breakdown_and_currency_totals(self):
+        self.transaction(self.donor, "M1", "2025-02-01", "10.00")
+        self.transaction(self.donor, "M2", "2025-02-28", "20.00")
+        self.transaction(self.donor, "M3", "2025-02-10", "5.00", "EUR")
+        self.transaction(self.other, "M4", "2025-02-15", "7.00")
+        self.transaction(self.other, "M5", "2025-03-01", "100.00")
+        self.transaction(self.other, "M6", "2024-02-15", "200.00")
+        response = self.client.get(self.url, {"month": 2, "year": 2025})
+        self.assertContains(response, "Feb 1, 2025")
+        self.assertContains(response, "Feb 28, 2025")
+        self.assertContains(response, "Total: USD 30.00")
+        self.assertContains(response, "Total: EUR 5.00")
+        self.assertContains(response, "Total: USD 7.00")
+        self.assertNotContains(response, "USD 100.00")
+        self.assertNotContains(response, "USD 200.00")
+        self.assertEqual(len(response.context["donors"]), 2)
+
+    def test_invalid_and_empty_selection(self):
+        response = self.client.get(self.url, {"month": 13, "year": 2025})
+        self.assertContains(response, "Select a valid choice")
+        self.assertEqual(response.context["donors"], [])
+        response = self.client.get(self.url, {"month": 2, "year": ""})
+        self.assertContains(response, "This field is required")
+        response = self.client.get(self.url, {"month": 2, "year": 2025})
+        self.assertContains(response, "No donations found for this month.")
+
+    def test_requires_staff(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        user = get_user_model().objects.create_user(username="member-monthly")
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_report_link_and_default_month(self):
+        self.assertContains(self.client.get(reverse("donation-report")), self.url)
+        response = self.client.get(self.url)
+        self.assertTrue(response.context["form"].is_valid())

@@ -20,12 +20,13 @@ from django.urls import path
 
 from giving.views.paypal import paypal_import
 from giving.views.qbo_donors import qbo_donors_import
-from giving.views.reports import donation_report
+from giving.views.reports import donation_report, monthly_donor_report
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("imports/paypal/", paypal_import, name="paypal-import"),
     path("imports/qbo-donors/", qbo_donors_import, name="qbo-donors-import"),
     path("reports/donations/", donation_report, name="donation-report"),
+    path("reports/monthly-donors/", monthly_donor_report, name="monthly-donor-report"),
     path("", paypal_import, name="paypal-import"),
 ]

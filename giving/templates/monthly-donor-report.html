@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Monthly donor report</title>
+    <style>
+        :root { font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f3f6f8; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 38px 20px; background: radial-gradient(ellipse at top, #e8f4f1 0, #f3f6f8 55%); }
+        main { width: min(100%, 1180px); margin: 0 auto; }
+        nav { margin-bottom: 18px; }
+        nav a { margin-right: 14px; color: #137b68; text-decoration: none; }
+        h1 { color: #172b3a; }
+        .card { margin-bottom: 20px; padding: 20px; border: 1px solid #e1e8eb; border-radius: 14px; background: white; }
+        form { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+        label { display: block; margin-bottom: 6px; }
+        input, select { min-height: 40px; padding: 8px; border: 1px solid #cbd6db; border-radius: 7px; font: inherit; }
+        button { padding: 10px 16px; border: 0; border-radius: 7px; background: #137b68; color: white; font: inherit; cursor: pointer; }
+        .errorlist { color: #a52e28; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #e8eef0; text-align: left; }
+        th { background: #f5f8f8; }
+        .donor-total { padding: 12px 14px; border-left: 4px solid #137b68; border-radius: 7px; background: #e8f4f1; color: #172b3a; font-size: 1.1rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+<main>
+    <nav aria-label="Donation management"><a href="{% url 'donation-report' %}">Donation report</a><a href="{% url 'monthly-donor-report' %}">Monthly donor report</a><a href="{% url 'paypal-import' %}">Import PayPal CSV</a></nav>
+    <h1>Monthly donor report</h1>
+    <section class="card" aria-label="Report filters">
+        <form method="get">
+            {% for field in form %}
+                <div>{{ field.label_tag }}{{ field }}</div>
+            {% endfor %}
+            <button type="submit">Show report</button>
+            {% if form.errors %}
+                <div class="errorlist">{{ form.errors }}</div>
+            {% endif %}
+        </form>
+    </section>
+    {% if form.is_valid %}
+        {% for group in donors %}
+            <section class="card">
+                <h2>{{ group.donor.name }} (<a href="mailto:{{ group.donor.email }}">{{ group.donor.email }}</a>)</h2>
+                <div class="table-wrap"><table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Recurring</th>
+                        </tr>
+                    </thead>
+                    <tbody>{% for transaction in group.transactions %}
+                        <tr>
+                            <td>{{ transaction.transaction_date|date:"M j, Y" }}</td>
+                            <td>{{ transaction.donation_type }}</td>
+                            <td>{{ transaction.currency }} {{ transaction.amount|floatformat:2 }}</td>
+                            <td>{{ transaction.is_recurring }}</td>
+                        </tr>
+                    {% endfor %}</tbody>
+                </table></div>
+                {% for currency, total in group.totals.items %}<p class="donor-total">Total: {{ currency }} {{ total|floatformat:2 }}</p>{% endfor %}
+            </section>
+        {% empty %}
+            <p class="card">No donations found for this month.</p>
+        {% endfor %}
+    {% endif %}
+</main>
+</body>
+</html>
