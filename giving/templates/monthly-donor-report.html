@@ -23,6 +23,8 @@
         th, td { padding: 12px 14px; border-bottom: 1px solid #e8eef0; text-align: left; }
         th { background: #f5f8f8; }
         .donor-total { padding: 12px 14px; border-left: 4px solid #137b68; border-radius: 7px; background: #e8f4f1; color: #172b3a; font-size: 1.1rem; font-weight: 700; }
+        .copy-name-button { padding: 2px 6px; background: transparent; color: #137b68; font-size: 1rem; vertical-align: middle; }
+        .copy-name-button:focus-visible { outline: 2px solid #137b68; outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -43,7 +45,7 @@
     {% if form.is_valid %}
         {% for group in donors %}
             <section class="card">
-                <h2>{{ group.donor.name }} (<a href="mailto:{{ group.donor.email }}">{{ group.donor.email }}</a>)</h2>
+                <h2>{{ group.donor.name }} <button class="copy-name-button" type="button" aria-label="Copy {{ group.donor.name }} to clipboard" title="Copy donor name" data-copy-name="{{ group.donor.name }}">📋</button> (<a href="mailto:{{ group.donor.email }}">{{ group.donor.email }}</a>) <button class="copy-name-button" type="button" aria-label="Copy {{ group.donor.email }} to clipboard" title="Copy donor email" data-copy-name="{{ group.donor.email }}">📋</button></h2>
                 <div class="table-wrap"><table>
                     <thead>
                         <tr>
@@ -55,9 +57,9 @@
                     </thead>
                     <tbody>{% for transaction in group.transactions %}
                         <tr>
-                            <td>{{ transaction.transaction_date|date:"M j, Y" }}</td>
-                            <td>{{ transaction.donation_type }}</td>
-                            <td>{{ transaction.currency }} {{ transaction.amount|floatformat:2 }}</td>
+                            <td>{{ transaction.transaction_date|date:"M j, Y" }} <button class="copy-name-button" type="button" aria-label="Copy {{ transaction.transaction_date }} to clipboard" title="Copy transaction date" data-copy-name="{{ transaction.transaction_date|date:"m/d/Y" }}">📋</button> </td>
+                            <td>{{ transaction.donation_type }} <button class="copy-name-button" type="button" aria-label="Copy {{ transaction.donation_type }} to clipboard" title="Copy donation type" data-copy-name="{{  transaction.donation_type }}">📋</button> </td>
+                            <td>{{ transaction.currency }} {{ transaction.amount|floatformat:2 }} <button class="copy-name-button" type="button" aria-label="Copy {{ transaction.amount|floatformat:2 }} to clipboard" title="Copy amount" data-copy-name="{{ transaction.amount|floatformat:2 }}">📋</button></td>
                             <td>{{ transaction.is_recurring }}</td>
                         </tr>
                     {% endfor %}</tbody>
@@ -69,5 +71,35 @@
         {% endfor %}
     {% endif %}
 </main>
+<script>
+    document.querySelectorAll(".copy-name-button").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const name = button.dataset.copyName;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(name);
+                } else {
+                    const input = document.createElement("textarea");
+                    input.value = name;
+                    input.style.position = "fixed";
+                    input.style.opacity = "0";
+                    document.body.append(input);
+                    input.select();
+                    const copied = document.execCommand("copy");
+                    input.remove();
+                    if (!copied) throw new Error("Copy failed");
+                }
+                button.textContent = "✓";
+                button.setAttribute("aria-label", "Donor name copied");
+                window.setTimeout(() => {
+                    button.textContent = "📋";
+                    button.setAttribute("aria-label", `Copy ${name} to clipboard`);
+                }, 1200);
+            } catch (error) {
+                button.setAttribute("aria-label", "Could not copy donor name");
+            }
+        });
+    });
+</script>
 </body>
 </html>

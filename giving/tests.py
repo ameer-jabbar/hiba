@@ -306,6 +306,7 @@ class MonthlyDonorReportTests(TestCase):
         response = self.client.get(self.url, {"month": 2, "year": 2025})
         self.assertContains(response, "Feb 1, 2025")
         self.assertContains(response, "Feb 28, 2025")
+        self.assertContains(response, 'data-copy-name="Amina Noor"')
         self.assertContains(response, "Total: USD 30.00")
         self.assertContains(response, "Total: EUR 5.00")
         self.assertContains(response, "Total: USD 7.00")
