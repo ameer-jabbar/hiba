@@ -1,4 +1,5 @@
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.paginator import Paginator
 from django.shortcuts import render
 
 from giving.models import Donor
@@ -19,8 +20,14 @@ def _format_address(donor):
 
 @staff_member_required(login_url="admin:login")
 def donor_list(request):
-    donors = Donor.objects.all()
+    paginator = Paginator(Donor.objects.order_by("name", "email", "pk"), 25)
+    page = paginator.get_page(request.GET.get("page"))
+    donors = page.object_list
     for donor in donors:
-        donor.email = "NO EMAIL" if donor.email and "fake.email.replace.with.real.one" in donor.email.strip() else donor.email
+        donor.email = (
+            "NO EMAIL"
+            if donor.email and "fake.email.replace.with.real.one" in donor.email.strip()
+            else donor.email
+        )
         donor.full_address = _format_address(donor)
-    return render(request, "donor-list.html", {"donors": donors})
+    return render(request, "donor-list.html", {"donors": donors, "page": page})

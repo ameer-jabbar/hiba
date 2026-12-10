@@ -403,11 +403,77 @@ class DonorListViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No donors found.")
+        self.assertContains(response, "0 donors found.")
+        self.assertNotContains(response, 'aria-label="Donor pages"')
+
+    def test_single_page_does_not_show_pagination_controls(self):
+        Donor.objects.create(name="Amina Noor", email="amina@example.com")
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "Showing 1–1 of 1 donors.")
+        self.assertNotContains(response, 'aria-label="Donor pages"')
+
+    def test_directory_paginates_in_order_and_shows_controls_for_first_middle_and_last_pages(
+        self,
+    ):
+        donors = [
+            Donor.objects.create(
+                name=f"Donor {number:02}",
+                email=f"donor{number:02}@example.com",
+                phone=f"555-{number:04}",
+            )
+            for number in range(1, 53)
+        ]
+
+        first_page = self.client.get(self.url)
+        self.assertContains(first_page, "Showing 1–25 of 52 donors.")
+        self.assertContains(first_page, "Donor 01")
+        self.assertContains(first_page, "Donor 25")
+        self.assertNotContains(first_page, "Donor 26")
+        self.assertContains(first_page, 'href="?page=2"')
+        self.assertContains(first_page, 'href="?page=3"')
+        self.assertNotContains(first_page, 'aria-label="Previous page"')
+
+        middle_page = self.client.get(self.url, {"page": 2})
+        self.assertContains(middle_page, "Showing 26–50 of 52 donors.")
+        self.assertContains(middle_page, "Donor 26")
+        self.assertContains(middle_page, "555-0026")
+        self.assertContains(middle_page, "Donor 50")
+        self.assertNotContains(middle_page, "Donor 25")
+        self.assertNotContains(middle_page, "Donor 51")
+        self.assertContains(middle_page, 'href="?page=1"')
+        self.assertContains(middle_page, 'href="?page=3"')
+
+        last_page = self.client.get(self.url, {"page": 3})
+        self.assertContains(last_page, "Showing 51–52 of 52 donors.")
+        self.assertContains(last_page, "Donor 51")
+        self.assertContains(last_page, "Donor 52")
+        self.assertNotContains(last_page, "Donor 50")
+        self.assertNotContains(last_page, 'aria-label="Next page"')
+        self.assertContains(last_page, 'href="?page=1"')
+        self.assertEqual(list(middle_page.context["donors"]), donors[25:50])
+
+    def test_invalid_page_values_fall_back_to_first_or_last_page(self):
+        for number in range(1, 27):
+            Donor.objects.create(
+                name=f"Donor {number:02}", email=f"{number}@example.com"
+            )
+
+        response = self.client.get(self.url, {"page": "invalid"})
+        self.assertContains(response, "Showing 1–25 of 26 donors.")
+        self.assertContains(response, "Donor 01")
+
+        response = self.client.get(self.url, {"page": "0"})
+        self.assertContains(response, "Showing 26–26 of 26 donors.")
+        self.assertContains(response, "Donor 26")
+
+        response = self.client.get(self.url, {"page": "999"})
+        self.assertContains(response, "Showing 26–26 of 26 donors.")
+        self.assertContains(response, "Donor 26")
 
     def test_donor_names_are_escaped(self):
-        Donor.objects.create(
-            name="<script>alert(1)</script>", email="safe@example.com"
-        )
+        Donor.objects.create(name="<script>alert(1)</script>", email="safe@example.com")
 
         response = self.client.get(self.url)
 

@@ -18,6 +18,9 @@
         th, td { padding: 12px 14px; border-bottom: 1px solid #e8eef0; text-align: left; vertical-align: top; }
         th { background: #f5f8f8; color: #426071; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
         .count { margin: 0 0 14px; color: #5d6b78; }
+        .pagination { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+        .pagination a, .pagination span { padding: 8px 11px; border: 1px solid #d5e0e3; border-radius: 7px; color: #126b59; text-decoration: none; }
+        .pagination .current { background: #e6f3ef; font-weight: 650; }
         .empty { padding: 28px; color: #71808a; text-align: center; }
         nav { margin-bottom: 18px; }
         nav a { margin-right: 14px; color: #137b68; text-decoration: none; }
@@ -31,7 +34,7 @@
     <h1>Donor list</h1>
     <p class="intro">View donor contact details and mailing addresses.</p>
     <section class="card" aria-label="Donors">
-        <p class="count">{{ donors|length }} donor{{ donors|length|pluralize }} found.</p>
+        <p class="count">{% if page.paginator.count %}Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} donors.{% else %}0 donors found.{% endif %}</p>
         <div class="table-wrap">
             <table>
                 <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead>
@@ -49,6 +52,13 @@
                 </tbody>
             </table>
         </div>
+        {% if page.has_other_pages %}
+            <nav class="pagination" aria-label="Donor pages">
+                {% if page.has_previous %}<a href="?page=1" aria-label="First page">First</a><a href="?page={{ page.previous_page_number }}" aria-label="Previous page">Previous</a>{% endif %}
+                <span class="current" aria-current="page">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a href="?page={{ page.next_page_number }}" aria-label="Next page">Next</a><a href="?page={{ page.paginator.num_pages }}" aria-label="Last page">Last</a>{% endif %}
+            </nav>
+        {% endif %}
     </section>
 </main>
 </body>
