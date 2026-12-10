@@ -27,6 +27,7 @@
         .pagination { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
         .pagination a, .pagination span { padding: 8px 11px; border: 1px solid #d5e0e3; border-radius: 7px; color: #126b59; text-decoration: none; }
         .pagination .current { background: #e6f3ef; font-weight: 650; }
+        .edit-link { color: #126b59; font-weight: 650; text-decoration: none; }
         .empty { padding: 28px; color: #71808a; text-align: center; }
         nav { margin-bottom: 18px; }
         nav a { margin-right: 14px; color: #137b68; text-decoration: none; }
@@ -51,7 +52,7 @@
         <p class="count">{% if page.paginator.count %}Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} donors.{% else %}0 donors found.{% endif %}</p>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Actions</th></tr></thead>
                 <tbody>
                 {% for donor in donors %}
                     <tr>
@@ -59,9 +60,10 @@
                         <td>{{ donor.email }}</td>
                         <td>{{ donor.phone|default:"—" }}</td>
                         <td>{{ donor.full_address|default:"—" }}</td>
+                        <td><a class="edit-link" href="{% url 'donor-edit' donor.pk %}{% if directory_query %}?{{ directory_query }}{% endif %}">Edit</a></td>
                     </tr>
                 {% empty %}
-                    <tr><td class="empty" colspan="4">{% if has_filters %}No donors match these filters.{% else %}No donors found.{% endif %}</td></tr>
+                    <tr><td class="empty" colspan="5">{% if has_filters %}No donors match these filters.{% else %}No donors found.{% endif %}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

@@ -581,6 +581,26 @@ class DonorListViewTests(TestCase):
         self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
         self.assertNotContains(response, "<script>alert(1)</script>")
 
+    def test_edit_link_preserves_active_filters_and_page(self):
+        donors = [
+            Donor.objects.create(
+                name=f"Target {number:02}",
+                email=f"target{number:02}@example.com",
+                street_address="Maple Avenue",
+            )
+            for number in range(26)
+        ]
+
+        response = self.client.get(
+            self.url, {"name": "Target", "address": "Avenue", "page": 2}
+        )
+
+        edit_url = reverse("donor-edit", args=[donors[25].pk])
+        self.assertContains(
+            response,
+            f'href="{edit_url}?name=Target&amp;address=Avenue&amp;page=2"',
+        )
+
     def test_list_requires_staff_access(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
@@ -588,3 +608,163 @@ class DonorListViewTests(TestCase):
         user = get_user_model().objects.create_user(username="donor-list-member")
         self.client.force_login(user)
         self.assertEqual(self.client.get(self.url).status_code, 302)
+
+
+class DonorEditViewTests(TestCase):
+    def setUp(self):
+        self.donor = Donor.objects.create(
+            name="Amina Noor",
+            email="amina.fake.email.replace.with.real.one@example.com",
+            phone="555-0101",
+            company_name="Original company",
+            street_address="1 Main St",
+            city="Springfield",
+            state="CA",
+            zip_code="90210",
+            country="USA",
+            notes="Original notes",
+            note="Original legacy note",
+        )
+        self.url = reverse("donor-edit", args=[self.donor.pk])
+        staff_user = get_user_model().objects.create_user(
+            username="donor-edit-staff", password="password", is_staff=True
+        )
+        self.client.force_login(staff_user)
+
+    def test_get_shows_stored_email_and_does_not_save(self):
+        response = self.client.get(self.url, {"name": "Amina", "page": "2"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"].initial["email"],
+            "amina.fake.email.replace.with.real.one@example.com",
+        )
+        self.assertContains(
+            response,
+            'value="amina.fake.email.replace.with.real.one@example.com"',
+        )
+        self.assertNotContains(response, "NO EMAIL")
+        self.assertContains(
+            response,
+            f'href="{reverse("donor-list")}?name=Amina&amp;page=2"',
+        )
+        self.donor.refresh_from_db()
+        self.assertEqual(
+            self.donor.email, "amina.fake.email.replace.with.real.one@example.com"
+        )
+
+    def test_post_updates_contact_fields_and_preserves_other_donor_data(self):
+        response = self.client.post(
+            f"{self.url}?name=Amina&page=2",
+            {
+                "email": "amina.updated@example.org",
+                "phone": "555-0199",
+                "street_address": "20 New Street",
+                "city": "Portland",
+                "state": "OR",
+                "zip_code": "97201",
+                "country": "United States",
+                "name": "Changed name",
+                "company_name": "Changed company",
+                "notes": "Changed notes",
+                "note": "Changed legacy note",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            f'{reverse("donor-list")}?name=Amina&page=2',
+            fetch_redirect_response=False,
+        )
+        self.donor.refresh_from_db()
+        self.assertEqual(self.donor.email, "amina.updated@example.org")
+        self.assertEqual(self.donor.phone, "555-0199")
+        self.assertEqual(self.donor.street_address, "20 New Street")
+        self.assertEqual(self.donor.city, "Portland")
+        self.assertEqual(self.donor.state, "OR")
+        self.assertEqual(self.donor.zip_code, "97201")
+        self.assertEqual(self.donor.country, "United States")
+        self.assertEqual(self.donor.name, "Amina Noor")
+        self.assertEqual(self.donor.company_name, "Original company")
+        self.assertEqual(self.donor.notes, "Original notes")
+        self.assertEqual(self.donor.note, "Original legacy note")
+
+    def test_invalid_email_keeps_entered_values_without_saving(self):
+        response = self.client.post(
+            self.url,
+            {
+                "email": "not-an-email",
+                "phone": "555-9999",
+                "street_address": "New Street",
+                "city": "Portland",
+                "state": "OR",
+                "zip_code": "97201",
+                "country": "USA",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors["email"])
+        self.assertEqual(response.context["form"]["phone"].value(), "555-9999")
+        self.assertContains(response, "Enter a valid email address.")
+        self.donor.refresh_from_db()
+        self.assertEqual(
+            self.donor.email, "amina.fake.email.replace.with.real.one@example.com"
+        )
+        self.assertEqual(self.donor.phone, "555-0101")
+
+    def test_optional_phone_and_address_fields_can_be_cleared(self):
+        response = self.client.post(
+            self.url,
+            {
+                "email": "amina.updated@example.org",
+                "phone": "",
+                "street_address": "",
+                "city": "",
+                "state": "",
+                "zip_code": "",
+                "country": "",
+            },
+        )
+
+        self.assertRedirects(
+            response, reverse("donor-list"), fetch_redirect_response=False
+        )
+        self.donor.refresh_from_db()
+        self.assertEqual(self.donor.phone, "")
+        self.assertEqual(self.donor.street_address, "")
+        self.assertEqual(self.donor.city, "")
+        self.assertEqual(self.donor.state, "")
+        self.assertEqual(self.donor.zip_code, "")
+        self.assertEqual(self.donor.country, "")
+
+    def test_missing_donor_returns_not_found(self):
+        missing_url = reverse(
+            "donor-edit", args=["00000000-0000-0000-0000-000000000000"]
+        )
+
+        self.assertEqual(self.client.get(missing_url).status_code, 404)
+
+    def test_edit_requires_staff_access_for_get_and_post(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertEqual(
+            self.client.post(
+                self.url, {"email": "unauthorized@example.com"}
+            ).status_code,
+            302,
+        )
+
+        member = get_user_model().objects.create_user(username="donor-edit-member")
+        self.client.force_login(member)
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertEqual(
+            self.client.post(
+                self.url, {"email": "unauthorized@example.com"}
+            ).status_code,
+            302,
+        )
+        self.donor.refresh_from_db()
+        self.assertEqual(
+            self.donor.email, "amina.fake.email.replace.with.real.one@example.com"
+        )

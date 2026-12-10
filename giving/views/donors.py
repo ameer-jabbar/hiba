@@ -1,8 +1,12 @@
+from urllib.parse import urlencode
+
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
+from giving.forms.donors import DonorContactForm
 from giving.models import Donor
 
 
@@ -17,6 +21,19 @@ def _format_address(donor):
         donor.country.strip(),
     )
     return ", ".join(part for part in parts if part)
+
+
+def _directory_query(request, page_number=None):
+    params = {
+        field: request.GET.get(field, "").strip()
+        for field in ("name", "email", "address")
+    }
+    page = (
+        page_number if page_number is not None else request.GET.get("page", "").strip()
+    )
+    if page:
+        params["page"] = page
+    return urlencode({key: value for key, value in params.items() if value})
 
 
 @staff_member_required(login_url="admin:login")
@@ -58,5 +75,32 @@ def donor_list(request):
             "page": page,
             "filters": filters,
             "has_filters": any(filters.values()),
+            "directory_query": _directory_query(request, page.number),
+        },
+    )
+
+
+@staff_member_required(login_url="admin:login")
+def donor_edit(request, donor_id):
+    donor = get_object_or_404(Donor, pk=donor_id)
+    directory_query = _directory_query(request)
+    if request.method == "POST":
+        form = DonorContactForm(request.POST, instance=donor)
+        if form.is_valid():
+            form.save()
+            list_url = reverse("donor-list")
+            if directory_query:
+                list_url = f"{list_url}?{directory_query}"
+            return redirect(list_url)
+    else:
+        form = DonorContactForm(instance=donor)
+
+    return render(
+        request,
+        "donor-edit.html",
+        {
+            "donor": donor,
+            "form": form,
+            "directory_query": directory_query,
         },
     )
