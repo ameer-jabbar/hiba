@@ -13,6 +13,12 @@
         h1 { margin: 0; color: #172b3a; font-size: clamp(1.8rem, 5vw, 2.35rem); letter-spacing: -.04em; }
         .intro { margin: 10px 0 24px; color: #5d6b78; line-height: 1.6; }
         .card { margin-bottom: 20px; padding: 11px; border: 1px solid #e1e8eb; border-radius: 14px; background: white; box-shadow: 0 10px 30px rgb(27 55 71 / 6%); }
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: end; }
+        label { display: block; margin-bottom: 6px; color: #293d4b; font-size: .88rem; font-weight: 650; }
+        input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #cbd6db; border-radius: 7px; color: #1f2937; font: inherit; }
+        button, .link { display: inline-block; padding: 10px 16px; border: 0; border-radius: 7px; background: #137b68; color: white; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        .link { background: #e6f3ef; color: #126b59; }
+        .filter-actions { display: flex; flex-wrap: wrap; gap: 9px; }
         .table-wrap { overflow-x: auto; }
         table { width: 100%; min-width: 760px; border-collapse: collapse; }
         th, td { padding: 12px 14px; border-bottom: 1px solid #e8eef0; text-align: left; vertical-align: top; }
@@ -33,6 +39,14 @@
     <p class="eyebrow">Donation management</p>
     <h1>Donor list</h1>
     <p class="intro">View donor contact details and mailing addresses.</p>
+    <section class="card" aria-label="Donor filters">
+        <form method="get" class="filters">
+            <div><label for="id_name">Name</label><input id="id_name" type="search" name="name" value="{{ filters.name }}"></div>
+            <div><label for="id_email">Email</label><input id="id_email" type="search" name="email" value="{{ filters.email }}"></div>
+            <div><label for="id_address">Address</label><input id="id_address" type="search" name="address" value="{{ filters.address }}"></div>
+            <div class="filter-actions"><button type="submit">Apply filters</button><a class="link" href="{% url 'donor-list' %}">Clear</a></div>
+        </form>
+    </section>
     <section class="card" aria-label="Donors">
         <p class="count">{% if page.paginator.count %}Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} donors.{% else %}0 donors found.{% endif %}</p>
         <div class="table-wrap">
@@ -47,16 +61,16 @@
                         <td>{{ donor.full_address|default:"—" }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td class="empty" colspan="4">No donors found.</td></tr>
+                    <tr><td class="empty" colspan="4">{% if has_filters %}No donors match these filters.{% else %}No donors found.{% endif %}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
         {% if page.has_other_pages %}
             <nav class="pagination" aria-label="Donor pages">
-                {% if page.has_previous %}<a href="?page=1" aria-label="First page">First</a><a href="?page={{ page.previous_page_number }}" aria-label="Previous page">Previous</a>{% endif %}
+                {% if page.has_previous %}<a href="{% querystring page=1 %}" aria-label="First page">First</a><a href="{% querystring page=page.previous_page_number %}" aria-label="Previous page">Previous</a>{% endif %}
                 <span class="current" aria-current="page">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-                {% if page.has_next %}<a href="?page={{ page.next_page_number }}" aria-label="Next page">Next</a><a href="?page={{ page.paginator.num_pages }}" aria-label="Last page">Last</a>{% endif %}
+                {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}" aria-label="Next page">Next</a><a href="{% querystring page=page.paginator.num_pages %}" aria-label="Last page">Last</a>{% endif %}
             </nav>
         {% endif %}
     </section>

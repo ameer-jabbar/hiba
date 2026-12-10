@@ -472,6 +472,107 @@ class DonorListViewTests(TestCase):
         self.assertContains(response, "Showing 26–26 of 26 donors.")
         self.assertContains(response, "Donor 26")
 
+    def test_name_and_email_filters_match_partial_case_insensitive_values(self):
+        matching = Donor.objects.create(
+            name="Amina Noor", email="amina.noor@example.org"
+        )
+        Donor.objects.create(name="Bilal Khan", email="bilal@example.com")
+
+        response = self.client.get(self.url, {"name": "MiNa"})
+        self.assertEqual(list(response.context["donors"]), [matching])
+
+        response = self.client.get(self.url, {"email": "EXAMPLE.ORG"})
+        self.assertEqual(list(response.context["donors"]), [matching])
+
+    def test_address_filter_matches_each_address_component(self):
+        donor = Donor.objects.create(
+            name="Amina Noor",
+            email="amina@example.org",
+            street_address="12 Maple Road",
+            city="Pinecrest",
+            state="Oregon",
+            zip_code="97001",
+            country="United States",
+        )
+
+        for value in ("maple", "PINE", "reg", "700", "states"):
+            with self.subTest(value=value):
+                response = self.client.get(self.url, {"address": value})
+                self.assertEqual(list(response.context["donors"]), [donor])
+
+    def test_filters_combine_and_ignore_blank_values(self):
+        matching = Donor.objects.create(
+            name="Ali Noor",
+            email="ali@example.net",
+            street_address="8 Maple Avenue",
+        )
+        Donor.objects.create(
+            name="Ali Khan",
+            email="ali@example.net",
+            street_address="8 Oak Avenue",
+        )
+        Donor.objects.create(
+            name="Amina Noor",
+            email="amina@example.net",
+            street_address="8 Maple Avenue",
+        )
+
+        response = self.client.get(
+            self.url, {"name": "ali", "email": "example.net", "address": "maple"}
+        )
+        self.assertEqual(list(response.context["donors"]), [matching])
+
+        response = self.client.get(
+            self.url, {"name": " ", "email": "", "address": "  "}
+        )
+        self.assertEqual(len(response.context["donors"]), 3)
+
+    def test_like_wildcard_characters_are_matched_literally(self):
+        percent_name = Donor.objects.create(
+            name="100% Giving", email="percent@example.org"
+        )
+        Donor.objects.create(name="100X Giving", email="other@example.org")
+        underscore_name = Donor.objects.create(
+            name="A_B Foundation", email="underscore@example.org"
+        )
+        Donor.objects.create(name="A1B Foundation", email="other2@example.org")
+
+        response = self.client.get(self.url, {"name": "100%"})
+        self.assertEqual(list(response.context["donors"]), [percent_name])
+
+        response = self.client.get(self.url, {"name": "A_B"})
+        self.assertEqual(list(response.context["donors"]), [underscore_name])
+
+    def test_filtered_empty_state_is_specific_to_the_active_search(self):
+        response = self.client.get(self.url, {"name": "missing"})
+
+        self.assertContains(response, "No donors match these filters.")
+        self.assertContains(response, 'value="missing"')
+
+    def test_filtered_results_are_paginated_and_filters_are_preserved(self):
+        for number in range(28):
+            Donor.objects.create(
+                name=f"Target Donor {number:02}",
+                email=f"target{number:02}@target.test",
+            )
+        Donor.objects.create(name="Other Donor", email="other@target.test")
+        Donor.objects.create(name="Target Outside", email="outside@example.org")
+
+        response = self.client.get(
+            self.url, {"name": "Target", "email": "target.test", "page": 2}
+        )
+
+        self.assertContains(response, "Showing 26–28 of 28 donors.")
+        self.assertContains(response, "Target Donor 25")
+        self.assertContains(response, "Target Donor 27")
+        self.assertNotContains(response, "Target Donor 24")
+        self.assertNotContains(response, "Other Donor")
+        self.assertContains(
+            response, 'href="?name=Target&amp;email=target.test&amp;page=1"'
+        )
+        self.assertContains(response, 'name="name" value="Target"')
+        self.assertContains(response, 'name="email" value="target.test"')
+
     def test_donor_names_are_escaped(self):
         Donor.objects.create(name="<script>alert(1)</script>", email="safe@example.com")
 
