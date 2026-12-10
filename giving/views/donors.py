@@ -1,0 +1,26 @@
+from django.contrib.admin.views.decorators import staff_member_required
+from django.shortcuts import render
+
+from giving.models import Donor
+
+
+def _format_address(donor):
+    state_and_zip = " ".join(
+        part for part in (donor.state.strip(), donor.zip_code.strip()) if part
+    )
+    parts = (
+        donor.street_address.strip(),
+        donor.city.strip(),
+        state_and_zip,
+        donor.country.strip(),
+    )
+    return ", ".join(part for part in parts if part)
+
+
+@staff_member_required(login_url="admin:login")
+def donor_list(request):
+    donors = Donor.objects.all()
+    for donor in donors:
+        donor.email = "NO EMAIL" if donor.email and "fake.email.replace.with.real.one" in donor.email.strip() else donor.email
+        donor.full_address = _format_address(donor)
+    return render(request, "donor-list.html", {"donors": donors})

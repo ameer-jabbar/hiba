@@ -334,3 +334,90 @@ class MonthlyDonorReportTests(TestCase):
         self.assertContains(self.client.get(reverse("donation-report")), self.url)
         response = self.client.get(self.url)
         self.assertTrue(response.context["form"].is_valid())
+
+
+class DonorListViewTests(TestCase):
+    def setUp(self):
+        self.url = reverse("donor-list")
+        staff_user = get_user_model().objects.create_user(
+            username="donor-list-staff", password="password", is_staff=True
+        )
+        self.client.force_login(staff_user)
+
+    def test_lists_every_donor_with_contact_details_and_full_address_in_order(self):
+        Donor.objects.create(
+            name="Zara Noor",
+            email="zara@example.com",
+            phone="555-0102",
+            street_address="1 Main St",
+            city="Springfield",
+            state="CA",
+            zip_code="90210",
+            country="USA",
+        )
+        Donor.objects.create(
+            name="Amina Noor",
+            email="amina@example.com",
+            phone="555-0101",
+            street_address="2 Oak Ave",
+            city="Oakland",
+            state="NY",
+            zip_code="10001",
+            country="USA",
+        )
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Amina Noor")
+        self.assertContains(response, "amina@example.com")
+        self.assertContains(response, "555-0101")
+        self.assertContains(response, "2 Oak Ave, Oakland, NY 10001, USA")
+        self.assertContains(response, "Zara Noor")
+        self.assertContains(response, "zara@example.com")
+        self.assertContains(response, "555-0102")
+        self.assertContains(response, "1 Main St, Springfield, CA 90210, USA")
+        self.assertLess(
+            response.content.index(b"Amina Noor"),
+            response.content.index(b"Zara Noor"),
+        )
+        self.assertEqual(len(response.context["donors"]), 2)
+
+    def test_missing_contact_fields_show_a_dash_and_partial_address_omits_blanks(self):
+        Donor.objects.create(name="No Address", email="no-address@example.com")
+        Donor.objects.create(
+            name="No Contact",
+            email="no-contact@example.com",
+            street_address="42 Elm St",
+            country="USA",
+        )
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "42 Elm St, USA")
+        self.assertEqual(response.content.count("—".encode()), 3)
+        self.assertNotContains(response, ", ,")
+
+    def test_empty_directory_has_an_empty_state(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No donors found.")
+
+    def test_donor_names_are_escaped(self):
+        Donor.objects.create(
+            name="<script>alert(1)</script>", email="safe@example.com"
+        )
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        self.assertNotContains(response, "<script>alert(1)</script>")
+
+    def test_list_requires_staff_access(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+        user = get_user_model().objects.create_user(username="donor-list-member")
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(self.url).status_code, 302)

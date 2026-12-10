@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Donor list</title>
+    <style>
+        :root { color-scheme: light; font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f3f6f8; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 38px 20px; background: radial-gradient(ellipse at top, #e8f4f1 0, #f3f6f8 55%); }
+        main { width: min(100%, 1180px); margin: 0 auto; }
+        .eyebrow { margin: 0 0 8px; color: #147d69; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        h1 { margin: 0; color: #172b3a; font-size: clamp(1.8rem, 5vw, 2.35rem); letter-spacing: -.04em; }
+        .intro { margin: 10px 0 24px; color: #5d6b78; line-height: 1.6; }
+        .card { margin-bottom: 20px; padding: 11px; border: 1px solid #e1e8eb; border-radius: 14px; background: white; box-shadow: 0 10px 30px rgb(27 55 71 / 6%); }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 760px; border-collapse: collapse; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #e8eef0; text-align: left; vertical-align: top; }
+        th { background: #f5f8f8; color: #426071; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+        .count { margin: 0 0 14px; color: #5d6b78; }
+        .empty { padding: 28px; color: #71808a; text-align: center; }
+        nav { margin-bottom: 18px; }
+        nav a { margin-right: 14px; color: #137b68; text-decoration: none; }
+        @media (max-width: 480px) { body { padding: 26px 14px; } .card { padding: 16px; } }
+    </style>
+</head>
+<body>
+<main>
+    <nav aria-label="Donation management"><a href="{% url 'donation-report' %}">Donation report</a><a href="{% url 'monthly-donor-report' %}">Monthly donor report</a><a href="{% url 'donor-list' %}">Donors</a><a href="{% url 'paypal-import' %}">Import PayPal CSV</a></nav>
+    <p class="eyebrow">Donation management</p>
+    <h1>Donor list</h1>
+    <p class="intro">View donor contact details and mailing addresses.</p>
+    <section class="card" aria-label="Donors">
+        <p class="count">{{ donors|length }} donor{{ donors|length|pluralize }} found.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead>
+                <tbody>
+                {% for donor in donors %}
+                    <tr>
+                        <td>{{ donor.name }}</td>
+                        <td>{{ donor.email }}</td>
+                        <td>{{ donor.phone|default:"—" }}</td>
+                        <td>{{ donor.full_address|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="empty" colspan="4">No donors found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
