@@ -28,6 +28,7 @@
         .pagination a, .pagination span { padding: 8px 11px; border: 1px solid #d5e0e3; border-radius: 7px; color: #126b59; text-decoration: none; }
         .pagination .current { background: #e6f3ef; font-weight: 650; }
         .edit-link { color: #126b59; font-weight: 650; text-decoration: none; }
+        .action-links { display: flex; flex-wrap: wrap; gap: 10px; }
         .empty { padding: 28px; color: #71808a; text-align: center; }
         nav { margin-bottom: 18px; }
         nav a { margin-right: 14px; color: #137b68; text-decoration: none; }
@@ -56,7 +57,7 @@
                 <tbody>
                 {% for donor in donors %}
                     <tr>
-                        <td>{{ donor.name }}</td>
+                        <td><a class="edit-link" href="{% url 'donor-detail' donor.pk %}{% if directory_query %}?{{ directory_query }}{% endif %}">{{ donor.name }}</a></td>
                         <td>{{ donor.email }}</td>
                         <td>{{ donor.phone|default:"—" }}</td>
                         <td>{{ donor.full_address|default:"—" }}</td>

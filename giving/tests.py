@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -600,6 +601,11 @@ class DonorListViewTests(TestCase):
             response,
             f'href="{edit_url}?name=Target&amp;address=Avenue&amp;page=2"',
         )
+        detail_url = reverse("donor-detail", args=[donors[25].pk])
+        self.assertContains(
+            response,
+            f'href="{detail_url}?name=Target&amp;address=Avenue&amp;page=2"',
+        )
 
     def test_list_requires_staff_access(self):
         self.client.logout()
@@ -607,6 +613,125 @@ class DonorListViewTests(TestCase):
 
         user = get_user_model().objects.create_user(username="donor-list-member")
         self.client.force_login(user)
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+
+class DonorDetailViewTests(TestCase):
+    def setUp(self):
+        self.donor = Donor.objects.create(
+            name="Amina Noor",
+            email="amina.fake.email.replace.with.real.one@example.com",
+            phone="555-0101",
+            street_address="1 Main St",
+            city="Springfield",
+            state="CA",
+            zip_code="90210",
+            country="USA",
+        )
+        self.url = reverse("donor-detail", args=[self.donor.pk])
+        staff_user = get_user_model().objects.create_user(
+            username="donor-detail-staff", is_staff=True
+        )
+        self.client.force_login(staff_user)
+
+    def test_details_show_contact_and_all_transactions_newest_first(self):
+        other_donor = Donor.objects.create(name="Bilal Khan", email="bilal@example.com")
+        transactions = []
+        for number in range(1, 28):
+            transactions.append(
+                DonationTransaction.objects.create(
+                    donor=self.donor,
+                    paypal_transaction_id=f"DETAIL-{number:02}",
+                    transaction_date=date(2025, 2, 1) + timedelta(days=number - 1),
+                    amount=Decimal("12.50"),
+                    currency="USD",
+                    transaction_type=(
+                        "Subscription Payment" if number == 27 else "Donation"
+                    ),
+                    is_recurring=number == 27,
+                    subscription_id="I-SUBSCRIPTION" if number == 27 else "",
+                    donation_type="Zakat" if number == 27 else "",
+                )
+            )
+        DonationTransaction.objects.create(
+            donor=other_donor,
+            paypal_transaction_id="OTHER-DONOR",
+            transaction_date=date(2025, 3, 1),
+            amount=Decimal("99.00"),
+            currency="EUR",
+            transaction_type="Donation",
+        )
+
+        response = self.client.get(
+            self.url, {"name": "Amina", "address": "Main", "page": "2"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Amina Noor")
+        self.assertContains(response, "NO EMAIL")
+        self.assertNotContains(response, "fake.email.replace.with.real.one")
+        self.assertContains(response, "555-0101")
+        self.assertContains(response, "1 Main St, Springfield, CA 90210, USA")
+        self.assertContains(response, "27 transactions.")
+        self.assertContains(response, "DETAIL-27")
+        self.assertContains(response, "12.50 USD")
+        self.assertContains(response, "Subscription Payment")
+        self.assertContains(response, "Zakat")
+        self.assertContains(response, "I-SUBSCRIPTION")
+        self.assertContains(response, "Yes")
+        self.assertNotContains(response, "OTHER-DONOR")
+        self.assertEqual(
+            list(response.context["transactions"]),
+            list(reversed(transactions)),
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("donor-list")}?name=Amina&amp;address=Main&amp;page=2"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("donor-edit", args=[self.donor.pk])}?name=Amina&amp;address=Main&amp;page=2"',
+        )
+
+    def test_missing_contact_fields_and_empty_transaction_history(self):
+        donor = Donor.objects.create(name="Empty Donor", email="empty@example.com")
+
+        response = self.client.get(reverse("donor-detail", args=[donor.pk]))
+
+        self.assertContains(response, "Empty Donor")
+        self.assertContains(response, "empty@example.com")
+        self.assertContains(response, "No donation transactions found for this donor.")
+        self.assertContains(response, "0 transactions.")
+        self.assertContains(response, "—")
+
+    def test_donor_and_transaction_values_are_html_escaped(self):
+        self.donor.name = "<script>alert(1)</script>"
+        self.donor.save()
+        DonationTransaction.objects.create(
+            donor=self.donor,
+            paypal_transaction_id="<TX-ESCAPED>",
+            transaction_date=date(2025, 1, 1),
+            amount=Decimal("1.00"),
+            currency="USD",
+            transaction_type="Donation",
+        )
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        self.assertContains(response, "&lt;TX-ESCAPED&gt;")
+        self.assertNotContains(response, "<script>alert(1)</script>")
+
+    def test_missing_donor_returns_not_found_and_page_requires_staff(self):
+        missing_url = reverse(
+            "donor-detail", args=["00000000-0000-0000-0000-000000000000"]
+        )
+        self.assertEqual(self.client.get(missing_url).status_code, 404)
+
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        member = get_user_model().objects.create_user(username="donor-detail-member")
+        self.client.force_login(member)
         self.assertEqual(self.client.get(self.url).status_code, 302)
 
 

@@ -18,7 +18,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from giving.views.donors import donor_edit, donor_list
+from giving.views.donors import donor_detail, donor_edit, donor_list
 from giving.views.paypal import paypal_import
 from giving.views.qbo_donors import qbo_donors_import
 from giving.views.reports import donation_report, monthly_donor_report
@@ -28,6 +28,7 @@ urlpatterns = [
     path("imports/paypal/", paypal_import, name="paypal-import"),
     path("imports/qbo-donors/", qbo_donors_import, name="qbo-donors-import"),
     path("donors/", donor_list, name="donor-list"),
+    path("donors/<uuid:donor_id>/", donor_detail, name="donor-detail"),
     path("donors/<uuid:donor_id>/edit/", donor_edit, name="donor-edit"),
     path("reports/donations/", donation_report, name="donation-report"),
     path("reports/monthly-donors/", monthly_donor_report, name="monthly-donor-report"),

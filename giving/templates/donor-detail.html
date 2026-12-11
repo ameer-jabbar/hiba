@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Donor details — {{ donor.name }}</title>
+    <style>
+        :root { color-scheme: light; font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f3f6f8; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 38px 20px; background: radial-gradient(ellipse at top, #e8f4f1 0, #f3f6f8 55%); }
+        main { width: min(100%, 1180px); margin: 0 auto; }
+        nav { margin-bottom: 18px; }
+        nav a, .link { margin-right: 14px; color: #137b68; text-decoration: none; }
+        h1 { margin: 0; color: #172b3a; font-size: clamp(1.8rem, 5vw, 2.35rem); letter-spacing: -.04em; }
+        .intro { margin: 10px 0 24px; color: #5d6b78; line-height: 1.6; }
+        .card { margin-bottom: 20px; padding: 20px; border: 1px solid #e1e8eb; border-radius: 14px; background: white; box-shadow: 0 10px 30px rgb(27 55 71 / 6%); }
+        .contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 0; }
+        .contact div { min-width: 0; }
+        dt { margin-bottom: 5px; color: #426071; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+        dd { margin: 0; overflow-wrap: anywhere; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 900px; border-collapse: collapse; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #e8eef0; text-align: left; vertical-align: top; }
+        th { background: #f5f8f8; color: #426071; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+        .count, .empty { color: #5d6b78; }
+        .empty { padding: 28px; text-align: center; }
+        .actions { margin-top: 20px; }
+        @media (max-width: 480px) { body { padding: 26px 14px; } .card { padding: 16px; } }
+    </style>
+</head>
+<body>
+<main>
+    <nav aria-label="Donation management"><a href="{% url 'donation-report' %}">Donation report</a><a href="{% url 'monthly-donor-report' %}">Monthly donor report</a><a href="{% url 'donor-list' %}">Donors</a><a href="{% url 'paypal-import' %}">Import PayPal CSV</a></nav>
+    <h1>{{ donor.name }}</h1>
+    <p class="intro">Donor contact details and donation transaction history.</p>
+    <section class="card" aria-label="Donor details">
+        <dl class="contact">
+            <div><dt>Email</dt><dd>{{ donor.display_email|default:"—" }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ donor.phone|default:"—" }}</dd></div>
+            <div><dt>Address</dt><dd>{{ donor.full_address|default:"—" }}</dd></div>
+        </dl>
+        <div class="actions"><a class="link" href="{% url 'donor-edit' donor.pk %}{% if directory_query %}?{{ directory_query }}{% endif %}">Edit contact details</a><a class="link" href="{% url 'donor-list' %}{% if directory_query %}?{{ directory_query }}{% endif %}">Back to donors</a></div>
+    </section>
+    <section class="card" aria-label="Donation transactions">
+        <p class="count">{{ transactions|length }} transaction{{ transactions|length|pluralize }}. Total: ${{ total }} (min: ${{ min_amount }}, max: ${{ max_amount }})</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Date</th><th>Amount</th><th>Transaction type</th><th>Donation type</th><th>Recurring</th></tr></thead>
+                <tbody>
+                {% for transaction in transactions %}
+                    <tr>
+                        <td>{{ transaction.transaction_date }}</td>
+                        <td>${{ transaction.amount }}</td>
+                        <td>{{ transaction.transaction_type }}</td>
+                        <td>{{ transaction.donation_type|default:"—" }}</td>
+                        <td>{% if transaction.is_recurring %}Yes{% else %}No{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="empty" colspan="7">No donation transactions found for this donor.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.db.models.aggregates import Max, Min, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -102,5 +103,38 @@ def donor_edit(request, donor_id):
             "donor": donor,
             "form": form,
             "directory_query": directory_query,
+        },
+    )
+
+
+@staff_member_required(login_url="admin:login")
+def donor_detail(request, donor_id):
+    donor = get_object_or_404(Donor, pk=donor_id)
+    donor.display_email = (
+        "NO EMAIL"
+        if donor.email and "fake.email.replace.with.real.one" in donor.email.strip()
+        else donor.email
+    )
+    donor.full_address = _format_address(donor)
+    transactions = donor.transactions.order_by("-transaction_date", "-pk")
+    amounts = transactions.aggregate(
+        total_amount=Sum("amount"),
+        min_amount=Min("amount"),
+        max_amount=Max("amount"),
+    )
+
+    total = amounts["total_amount"] or 0
+    min_amount = amounts["min_amount"] or 0
+    max_amount = amounts["max_amount"] or 0
+    return render(
+        request,
+        "donor-detail.html",
+        {
+            "donor": donor,
+            "transactions": transactions,
+            "directory_query": _directory_query(request),
+            "total": total,
+            "min_amount": min_amount,
+            "max_amount": max_amount,
         },
     )
